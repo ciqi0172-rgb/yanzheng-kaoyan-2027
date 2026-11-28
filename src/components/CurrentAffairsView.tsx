@@ -49,6 +49,7 @@ export const CurrentAffairsView: React.FC = () => {
       const ansheads = between(ah, doc.body.lastElementChild || ah, 'h4').filter(x => /单项选择题|多项选择题/.test(x.textContent || ''));
       const collect = (heading: Element, end: Element) => {
         const nodes = Array.from(doc.querySelectorAll('li,p')).filter(el =>
+          !el.parentElement?.closest('li') &&
           Boolean(heading.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) &&
           Boolean(el.compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING));
         const out: SourceQuestion[] = []; let cur: SourceQuestion | null = null;
