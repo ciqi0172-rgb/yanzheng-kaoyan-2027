@@ -11,10 +11,11 @@ import {
   Zap, 
   Moon, 
   Sun,
-  Flame
+  Flame,
+  CalendarDays
 } from 'lucide-react';
 
-export type TabKey = 'flashcard' | 'exam' | 'essay' | 'confusion' | 'ebbinghaus' | 'roadmap' | 'knowledge' | 'marxism';
+export type TabKey = 'flashcard' | 'exam' | 'essay' | 'confusion' | 'ebbinghaus' | 'roadmap' | 'knowledge' | 'marxism' | 'currentAffairs';
 
 interface HeaderProps {
   activeTab: TabKey;
@@ -49,6 +50,7 @@ export const Header: React.FC<HeaderProps> = ({
     { key: 'roadmap', label: '三阶段冲刺路径', icon: <Compass className="w-4 h-4" /> },
     { key: 'knowledge', label: '知识库与模板', icon: <BookOpen className="w-4 h-4" /> },
     { key: 'marxism', label: '马原核心刷题', icon: <Target className="w-4 h-4" /> },
+    { key: 'currentAffairs', label: '时政浓缩与押题', icon: <CalendarDays className="w-4 h-4" /> },
   ];
 
   return (
