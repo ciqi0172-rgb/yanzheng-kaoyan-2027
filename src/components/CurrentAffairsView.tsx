@@ -15,15 +15,6 @@ const focus: Focus[] = [
   { id: 8, title: '双边关系：中美、中朝、中俄', level: '大题重点', form: '分析题关注', core: ['中美关系：重点联系中美关系的战略意义、相互尊重、和平共处、合作共赢及分歧管控。', '中俄关系：注意新时代全面战略协作伙伴关系、政治互信与合作基础。', '中朝关系：结合传统友好、睦邻友好与地区和平稳定理解。', '作答时必须根据题干具体材料落点，不能把三组双边关系的特点互相替换。'], prompt: '名师预测特别提示中美关系可能进入分析题；这是预测而非命题保证。' },
 ];
 
-const clusters = [
-  { title: '党的建设与党的历史', details: '党的领导、党的优秀特质、初心使命、全面从严治党、正确政绩观、重要周年纪念。' },
-  { title: '“十五五”规划与高质量发展', details: '战略定位、指导原则、发展目标、现代化产业体系、扩大内需、科技创新与新质生产力。' },
-  { title: '法治建设与民族团结', details: '全面依法治国、生态环境法治、民族团结进步、铸牢中华民族共同体意识。' },
-  { title: '农业农村与区域协调', details: '中央一号文件、“三农”工作、乡村振兴、粮食安全、雄安新区与区域协调发展。' },
-  { title: '生态文明与国家安全', details: '美丽中国、生态环境治理、绿色低碳发展、统筹发展和安全。' },
-  { title: '国际关系与全球治理', details: '全球治理倡议、国际法治、APEC、上海合作组织及中美、中俄、中朝关系。' },
-];
-
 export const CurrentAffairsView: React.FC = () => {
   const [category, setCategory] = useState<'prediction' | 'compact'>('prediction');
   const [query, setQuery] = useState('');
@@ -34,7 +25,6 @@ export const CurrentAffairsView: React.FC = () => {
   const visibleQuestions = sourceQuestions.filter(x => (questionType === '全部' || x.type === questionType) &&
     (!query.trim() || (x.number + ' ' + x.text + ' ' + x.answer).toLowerCase().includes(query.trim().toLowerCase())));
   const visibleFocus = useMemo(() => focus.filter(item => !query.trim() || [item.title, item.level, item.form, ...item.core].join(' ').toLowerCase().includes(query.trim().toLowerCase())), [query]);
-  const visibleClusters = useMemo(() => clusters.filter(item => !query.trim() || [item.title, item.details].join(' ').toLowerCase().includes(query.trim().toLowerCase())), [query]);
 
   return <div className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
     <header className="rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-5 dark:border-rose-900 dark:from-rose-950/40 dark:via-stone-900 dark:to-amber-950/20 sm:p-6">
@@ -69,9 +59,7 @@ export const CurrentAffairsView: React.FC = () => {
     </section> : <section className="space-y-3">
       <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200"><div className="mb-1 flex items-center gap-2 font-black"><BookOpen size={16}/>背诵手册 · 时政题目与末尾答案</div>已将资料库《背诵手册.html》中“习题190”部分的题目与末尾参考答案直接整理进网站：46道单选题、147道多选题，共193道题目记录。题目和答案按原文对应，保留原题表述。</div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-stone-600 dark:text-stone-300"><span className="flex items-center gap-1.5"><BookOpen size={16} className="text-emerald-600"/>题库已内置，无需上传文件</span><span>共 {sourceQuestions.length} 道 · 当前 {visibleQuestions.length} 道</span></div>
-      <div className="flex flex-wrap gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-stone-600 dark:text-stone-300"><span className="flex items-center gap-1.5"><CheckCircle2 size={16} className="text-emerald-600"/>已读取 {sourceQuestions.length} 道题，答案表匹配完整</span><span>当前 {visibleQuestions.length} 道</span></div>
-        <div className="flex flex-wrap gap-2">{['全部','单选题','多选题'].map(t => <button key={t} onClick={() => setQuestionType(t)} className={`rounded-full px-3 py-1.5 text-xs font-bold ${questionType === t ? 'bg-sky-700 text-white' : 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200'}`}>{t}</button>)}<button onClick={() => setRevealed({})} className="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900">全部遮住答案</button></div>
+      <div className="flex flex-wrap gap-2">{['全部','单选题','多选题'].map(t => <button key={t} onClick={() => setQuestionType(t)} className={`rounded-full px-3 py-1.5 text-xs font-bold ${questionType === t ? 'bg-sky-700 text-white' : 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200'}`}>{t}</button>)}<button onClick={() => setRevealed({})} className="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900">全部遮住答案</button></div>
         {visibleQuestions.map(item => { const key = item.type + '-' + item.number; return <article key={key} className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900"><div className="mb-2 flex gap-2 text-xs"><span className="rounded-md bg-sky-100 px-2 py-1 font-bold text-sky-800 dark:bg-sky-950 dark:text-sky-200">{item.type}</span><span className="text-stone-500">第 {item.number} 题</span></div><p className="whitespace-pre-line text-sm leading-7 text-stone-800 dark:text-stone-100">{item.text}</p><button onClick={() => setRevealed(prev => ({...prev,[key]:!prev[key]}))} className="mt-3 rounded-lg border border-stone-200 px-3 py-2 text-xs font-bold dark:border-stone-700">{revealed[key] ? '隐藏答案' : '显示答案'}</button>{revealed[key] && <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-black text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">参考答案：{item.answer}</div>}</article>})}
         {!visibleQuestions.length && <p className="p-8 text-center text-sm text-stone-500">没有匹配的题目。</p>}
       
