@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Flame, BookOpen, Search, ChevronDown, ChevronUp, AlertTriangle, CalendarDays, Upload, CheckCircle2 } from 'lucide-react';
+import { Flame, BookOpen, Search, ChevronDown, ChevronUp, AlertTriangle } from 'lucide-react';
+import { handbookQuestions, type HandbookQuestion } from '../data/currentAffairsQuestions';
 
-type SourceQuestion = { number: number; text: string; type: string; answer: string; };
+type SourceQuestion = HandbookQuestion;
 type Focus = { id: number; title: string; level: string; form: string; core: string[]; prompt: string; };
 const focus: Focus[] = [
   { id: 1, title: '二十届五中全会与“十五五”规划', level: '重点关注', form: '单选 + 分析题关注', core: ['把握“十五五”时期的战略定位、指导思想和重大原则。', '重点梳理高质量发展、科技自立自强、改革创新、人民生活品质、绿色发展和统筹发展与安全等目标。', '注意区分规划的战略定位、发展原则、主要目标与具体部署，做选择题时不要把不同层次的表述混为一谈。'], prompt: '可能从规划定位、发展原则、主要目标或中国式现代化的关系切入。' },
@@ -27,58 +28,9 @@ export const CurrentAffairsView: React.FC = () => {
   const [category, setCategory] = useState<'prediction' | 'compact'>('prediction');
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<number | null>(1);
-  const [sourceQuestions, setSourceQuestions] = useState<SourceQuestion[]>([]);
-  const [sourceName, setSourceName] = useState('');
+  const sourceQuestions: SourceQuestion[] = handbookQuestions;
   const [questionType, setQuestionType] = useState('全部');
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
-  const [importError, setImportError] = useState('');
-  const importHandbook = async (file?: File) => {
-    if (!file) return;
-    try {
-      const doc = new DOMParser().parseFromString(await file.text(), 'text/html');
-      const hs = Array.from(doc.querySelectorAll('h3'));
-      const qh = hs.find(x => (x.textContent || '').replace(/\\s/g, '').includes('一、题目'));
-      const ah = hs.find(x => (x.textContent || '').replace(/\\s/g, '').includes('二、参考答案'));
-      if (!qh || !ah || !(qh.compareDocumentPosition(ah) & Node.DOCUMENT_POSITION_FOLLOWING)) {
-        setImportError('未找到“习题 190—一、题目—二、参考答案”结构，请选择完整的背诵手册 HTML。'); return;
-      }
-      const between = (start: Element, end: Element, selector: string) => Array.from(doc.querySelectorAll(selector)).filter(el =>
-        Boolean(start.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-        Boolean(el.compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING));
-      const qheads = between(qh, ah, 'h4').filter(x => /单项选择题|多项选择题/.test(x.textContent || ''));
-      const ansheads = between(ah, doc.body.lastElementChild || ah, 'h4').filter(x => /单项选择题|多项选择题/.test(x.textContent || ''));
-      const collect = (heading: Element, end: Element) => {
-        const nodes = Array.from(doc.querySelectorAll('li,p')).filter(el =>
-          !el.parentElement?.closest('li') &&
-          Boolean(heading.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-          Boolean(el.compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING));
-        const out: SourceQuestion[] = []; let cur: SourceQuestion | null = null;
-        nodes.forEach(el => {
-          const txt = (el.textContent || '').replace(/\\s+/g, ' ').trim(); if (!txt) return;
-          const m = txt.match(/^(\\d+)\\s*[.、．]\\s*(.*)$/);
-          if (m) { if (cur) out.push(cur); cur = { number: Number(m[1]), text: m[2], type: /单项选择题/.test(heading.textContent || '') ? '单选题' : '多选题', answer: '' }; }
-          else if (cur && /^[A-D][.、．]/.test(txt)) cur.text += '\\n' + txt;
-          else if (cur && !/^第?\d+\s*[.、．]/.test(txt)) cur.text += '\\n' + txt;
-        });
-        if (cur) out.push(cur); return out;
-      };
-      const answers = ansheads.map(heading => {
-        const map: Record<number,string> = {};
-        const next = Array.from(doc.querySelectorAll('h3,h4')).find(el => Boolean(heading.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
-        if (next) between(heading, next, 'table').forEach(table => Array.from(table.querySelectorAll('td,th')).forEach(cell => {
-          const m = (cell.textContent || '').trim().match(/^(\\d+)\\s*[.、．]\\s*([A-D]+)$/); if (m) map[+m[1]] = m[2];
-        }));
-        return map;
-      });
-      const parsed = qheads.flatMap((heading, i) => {
-        const next = Array.from(doc.querySelectorAll('h3,h4')).find(el => Boolean(heading.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
-        if (!next) return [];
-        return collect(heading, next).map(item => ({...item, answer: answers[i]?.[item.number] || ''}));
-      });
-      if (parsed.length < 100 || parsed.some(x => !x.answer)) { setImportError('导入结果不完整（读取到 ' + parsed.length + ' 道题），请确认文件完整且包含末尾答案表。'); return; }
-      setSourceQuestions(parsed); setSourceName(file.name); setImportError(''); setRevealed({});
-    } catch { setImportError('读取失败，请重新选择背诵手册 HTML 原文件。'); }
-  };
   const visibleQuestions = sourceQuestions.filter(x => (questionType === '全部' || x.type === questionType) &&
     (!query.trim() || (x.number + ' ' + x.text + ' ' + x.answer).toLowerCase().includes(query.trim().toLowerCase())));
   const visibleFocus = useMemo(() => focus.filter(item => !query.trim() || [item.title, item.level, item.form, ...item.core].join(' ').toLowerCase().includes(query.trim().toLowerCase())), [query]);
@@ -115,15 +67,14 @@ export const CurrentAffairsView: React.FC = () => {
       </article>)}
       {!visibleFocus.length && <p className="rounded-xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500">没有匹配的押题专题。</p>}
     </section> : <section className="space-y-3">
-      <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200"><div className="mb-1 flex items-center gap-2 font-black"><BookOpen size={16}/>背诵手册 · 时政题目与末尾答案</div>已核对资料库中的《背诵手册.html》：“习题190”部分实际可识别到46道单选题和147道多选题，共193道题目记录，末尾有对应答案表。导入原文件后，题目与答案从同一文件读取，不猜题、不补答案。</div>
-      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-sky-300 bg-white p-4 text-sm font-bold text-sky-800 hover:bg-sky-50 dark:border-sky-800 dark:bg-stone-900 dark:text-sky-300"><Upload size={17}/>{sourceName || '选择背诵手册 HTML 原文件'}<input type="file" accept=".html,.htm,text/html" className="hidden" onChange={e => importHandbook(e.target.files?.[0])}/></label>
-      {importError && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">{importError}</p>}
-      {sourceQuestions.length > 0 ? <>
+      <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200"><div className="mb-1 flex items-center gap-2 font-black"><BookOpen size={16}/>背诵手册 · 时政题目与末尾答案</div>已将资料库《背诵手册.html》中“习题190”部分的题目与末尾参考答案直接整理进网站：46道单选题、147道多选题，共193道题目记录。题目和答案按原文对应，保留原题表述。</div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-stone-600 dark:text-stone-300"><span className="flex items-center gap-1.5"><BookOpen size={16} className="text-emerald-600"/>题库已内置，无需上传文件</span><span>共 {sourceQuestions.length} 道 · 当前 {visibleQuestions.length} 道</span></div>
+      <div className="flex flex-wrap gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-stone-600 dark:text-stone-300"><span className="flex items-center gap-1.5"><CheckCircle2 size={16} className="text-emerald-600"/>已读取 {sourceQuestions.length} 道题，答案表匹配完整</span><span>当前 {visibleQuestions.length} 道</span></div>
         <div className="flex flex-wrap gap-2">{['全部','单选题','多选题'].map(t => <button key={t} onClick={() => setQuestionType(t)} className={`rounded-full px-3 py-1.5 text-xs font-bold ${questionType === t ? 'bg-sky-700 text-white' : 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200'}`}>{t}</button>)}<button onClick={() => setRevealed({})} className="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900">全部遮住答案</button></div>
         {visibleQuestions.map(item => { const key = item.type + '-' + item.number; return <article key={key} className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900"><div className="mb-2 flex gap-2 text-xs"><span className="rounded-md bg-sky-100 px-2 py-1 font-bold text-sky-800 dark:bg-sky-950 dark:text-sky-200">{item.type}</span><span className="text-stone-500">第 {item.number} 题</span></div><p className="whitespace-pre-line text-sm leading-7 text-stone-800 dark:text-stone-100">{item.text}</p><button onClick={() => setRevealed(prev => ({...prev,[key]:!prev[key]}))} className="mt-3 rounded-lg border border-stone-200 px-3 py-2 text-xs font-bold dark:border-stone-700">{revealed[key] ? '隐藏答案' : '显示答案'}</button>{revealed[key] && <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-black text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">参考答案：{item.answer}</div>}</article>})}
         {!visibleQuestions.length && <p className="p-8 text-center text-sm text-stone-500">没有匹配的题目。</p>}
-      </> : <div className="rounded-xl border border-dashed border-stone-300 p-4 text-sm leading-6 text-stone-500 dark:border-stone-700"><CalendarDays size={16} className="mr-1 inline"/>请先从资料库下载《背诵手册.html》到设备，再在此导入。导入后支持搜索、单选/多选筛选和逐题遮挡答案；文件仅在本地浏览器解析。</div>}
+      
     </section>}
   </div>;
 };
