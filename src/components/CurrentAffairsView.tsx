@@ -16,10 +16,16 @@ const focus: Focus[] = [
 ];
 
 export const CurrentAffairsView: React.FC = () => {
-  const [category, setCategory] = useState<'prediction' | 'compact'>('prediction');
+  const [category, setCategory] = useState<'prediction' | 'compact' | 'supplement'>('prediction');
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<number | null>(1);
-  const sourceQuestions: SourceQuestion[] = handbookQuestions;
+  // The supplied condensed PDF contains 46 single-choice + 144 multiple-choice items = 190.
+  // Three additional multiple-choice entries in the converted handbook HTML are kept separate.
+  const sourceQuestions: SourceQuestion[] = useMemo(() => {
+    if (category === 'compact') return handbookQuestions.filter(q => q.type === '单选题' || q.number <= 144);
+    if (category === 'supplement') return handbookQuestions.filter(q => q.type === '多选题' && q.number > 144);
+    return handbookQuestions;
+  }, [category]);
   const [questionType, setQuestionType] = useState('全部');
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const visibleQuestions = sourceQuestions.filter(x => (questionType === '全部' || x.type === questionType) &&
@@ -37,7 +43,8 @@ export const CurrentAffairsView: React.FC = () => {
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex rounded-xl border border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900">
         <button onClick={() => setCategory('prediction')} className={`rounded-lg px-4 py-2 text-sm font-bold transition-colors ${category === 'prediction' ? 'bg-rose-600 text-white' : 'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800'}`}>名师押题 · 八大时政</button>
-        <button onClick={() => setCategory('compact')} className={`rounded-lg px-4 py-2 text-sm font-bold transition-colors ${category === 'compact' ? 'bg-rose-600 text-white' : 'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800'}`}>背诵手册 · 时政题库</button>
+        <button onClick={() => setCategory('compact')} className={`rounded-lg px-4 py-2 text-sm font-bold transition-colors ${category === 'compact' ? 'bg-rose-600 text-white' : 'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800'}`}>浓缩题目版 · 190题</button>
+        <button onClick={() => setCategory('supplement')} className={`rounded-lg px-4 py-2 text-sm font-bold transition-colors ${category === 'supplement' ? 'bg-rose-600 text-white' : 'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800'}`}>额外补充 · 3题</button>
       </div>
       <label className="flex min-w-0 items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-stone-800 dark:bg-stone-900 sm:w-72"><Search size={16} className="shrink-0 text-stone-400"/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="搜索专题或关键词" className="min-w-0 flex-1 bg-transparent text-sm outline-none"/></label>
     </div>
@@ -57,7 +64,7 @@ export const CurrentAffairsView: React.FC = () => {
       </article>)}
       {!visibleFocus.length && <p className="rounded-xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500">没有匹配的押题专题。</p>}
     </section> : <section className="space-y-3">
-      <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200"><div className="mb-1 flex items-center gap-2 font-black"><BookOpen size={16}/>背诵手册 · 时政题目与末尾答案</div>已将资料库《背诵手册.html》中“习题190”部分的题目与末尾参考答案直接整理进网站：46道单选题、147道多选题，共193道题目记录。题目和答案按原文对应，保留原题表述。</div>
+      <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200"><div className="mb-1 flex items-center gap-2 font-black"><BookOpen size={16}/>{category === 'compact' ? '浓缩题目版 · 题目与标注答案' : '额外补充题 · 来源差异单列'}</div>{category === 'compact' ? '按用户提供的《27肖〈背诵手册〉190题浓缩背诵版》核对题目数量：46道单选题 + 144道多选题，共190题。答案沿用资料中红色标注的答案；该版本的事实性时政材料仍需以官方发布为准。' : '转换后的《背诵手册.html》另含3道多选题（原编号145—147），未出现在190题浓缩版中，故单独保留，不混入原版190题。题目事实与答案如涉及新近时政，仍应以官方发布为准。'</div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-stone-600 dark:text-stone-300"><span className="flex items-center gap-1.5"><BookOpen size={16} className="text-emerald-600"/>题库已内置，无需上传文件</span><span>共 {sourceQuestions.length} 道 · 当前 {visibleQuestions.length} 道</span></div>
       <div className="flex flex-wrap gap-2">{['全部','单选题','多选题'].map(t => <button key={t} onClick={() => setQuestionType(t)} className={`rounded-full px-3 py-1.5 text-xs font-bold ${questionType === t ? 'bg-sky-700 text-white' : 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200'}`}>{t}</button>)}<button onClick={() => setRevealed({})} className="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900">全部遮住答案</button></div>
         {visibleQuestions.map(item => { const key = item.type + '-' + item.number; return <article key={key} className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900"><div className="mb-2 flex gap-2 text-xs"><span className="rounded-md bg-sky-100 px-2 py-1 font-bold text-sky-800 dark:bg-sky-950 dark:text-sky-200">{item.type}</span><span className="text-stone-500">第 {item.number} 题</span></div><p className="whitespace-pre-line text-sm leading-7 text-stone-800 dark:text-stone-100">{item.text}</p><button onClick={() => setRevealed(prev => ({...prev,[key]:!prev[key]}))} className="mt-3 rounded-lg border border-stone-200 px-3 py-2 text-xs font-bold dark:border-stone-700">{revealed[key] ? '隐藏答案' : '显示答案'}</button>{revealed[key] && <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-black text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">参考答案：{item.answer}</div>}</article>})}
