@@ -9,6 +9,7 @@ import { StudyPathView } from './components/StudyPathView';
 import { KnowledgeHubView } from './components/KnowledgeHubView';
 import { ConfusionModal } from './components/ConfusionModal';
 import { QuickQuizModal } from './components/QuickQuizModal';
+import { CurrentAffairsView } from './components/CurrentAffairsView';
 
 import { HAT_QUESTIONS } from './data/hatQuestions';
 import { ESSAY_TEMPLATES } from './data/essayTemplates';
@@ -181,6 +182,7 @@ export default function App() {
 
         {/* New standalone knowledge search, pending records, and answer templates. Existing masking code is untouched. */}
         {activeTab === 'knowledge' && <KnowledgeHubView />}
+        {activeTab === 'currentAffairs' && <CurrentAffairsView />}
         {activeTab === 'marxism' && <iframe title="马原核心精选题库" src={`${import.meta.env.BASE_URL}ma-yuan-quiz.html`} className="w-full rounded-xl border-0 bg-white shadow-sm" style={{ height: 'calc(100vh - 190px)', minHeight: '720px' }} />}
       </main>
 
